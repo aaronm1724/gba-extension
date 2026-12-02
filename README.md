@@ -4,7 +4,12 @@ A local-first Chrome extension (Manifest V3) that turns a browser tab into a Gam
 
 ## Status
 
-Pre-implementation. The architecture and phased roadmap are approved; Phase 1 (extension shell) has not started. Nothing described here is functional yet. Verified progress is recorded in [PROGRESS.md](PROGRESS.md).
+Early development. Phase 1 (extension shell) is complete: the unpacked extension loads in Chrome with no permissions, and its toolbar icon opens or focuses a single dashboard tab. There is no emulator, library, or save support yet; those arrive in later phases. Verified progress is recorded in [PROGRESS.md](PROGRESS.md).
+
+## Development
+
+- Load the extension: open `chrome://extensions`, enable Developer mode, click **Load unpacked**, and select this folder. Use the reload button after changes; never **Remove**, which deletes the extension's stored data.
+- Run the automated checks with `npm test` (Node.js 24; no dependencies to install). CI runs the same checks on every push and pull request.
 
 ## Documentation
 

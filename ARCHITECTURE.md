@@ -59,11 +59,23 @@ The dashboard is an extension page (`chrome-extension://<id>/dashboard.html`) an
 - A dashboard that is opened by other means while one already exists (for example, a typed URL, a restored session, or a duplicated tab) must not become a second active dashboard and must not run a game.
 - This limit reduces, but does not replace, the save-concurrency guard in §10.
 
-### Tab detection and duplicate handling — To validate in the extension-shell milestone
+### Tab detection and duplicate handling — Decided in Phase 1 (verified in part)
 
-- The mechanism for finding an existing dashboard tab must avoid broad permissions. Candidates include `chrome.runtime.getContexts()` and `chrome.tabs.query()` filtered to the extension's own URL; the milestone must confirm which works without the `tabs` permission or host permissions.
-- Rapid repeated icon clicks can race and open duplicate tabs. The milestone must define and test the guard.
-- How a duplicate dashboard detects that another is active, and what it shows the user (for example, a notice with a "switch to the active dashboard" action), is defined and tested in the same milestone.
+Two levels of guarantee are kept distinct:
+
+- **Safety guarantee: at most one active dashboard.** Each dashboard page requests the Web Lock `gba-extension-station:active-dashboard` with `ifAvailable: true` on boot and holds it for the page's lifetime. A page that cannot obtain it is an inert duplicate. This holds regardless of how the page was opened, and does not depend on the service worker. Later phases determine whether they are the active dashboard through `dashboard/active-dashboard.js`.
+- **UX expectation: the toolbar icon opens or focuses one tab.** The service worker finds dashboard tabs with `chrome.runtime.getContexts({ contextTypes: ['TAB'] })`, filtered to `/dashboard.html`, then broadcasts a locate message that only the lock holder answers with its current `tabId` and `windowId` (re-read through `chrome.tabs.getCurrent()` per request). It focuses that tab with `chrome.tabs.update` and `chrome.windows.update`. If dashboard tabs exist but none answers, it focuses the first one rather than opening another. Clicks are serialized within one worker lifetime, and after `chrome.tabs.create` the next click waits (bounded) for the new tab to finish loading. This is best effort; any extra tab it fails to prevent is inert.
+- **Duplicates.** A duplicate shows a notice, marks its title "(inactive)", and offers "Switch to the active dashboard". After its failed attempt it queues a normal lock request, so when the active page closes, the oldest waiting duplicate is promoted automatically.
+- **Permissions.** `minimum_chrome_version` is 116 for `getContexts`. The extension declares no permissions.
+
+Confirmed by manual testing in Chrome 158 on Windows (Phase 1, `PROGRESS.md`): this works without the `tabs` permission or host permissions; the icon opens the dashboard and focuses it on later clicks, including from another tab; duplicate dashboards are inert, the switch action works, and duplicates are promoted when the active dashboard closes; and routing keeps working after the idle service worker goes inactive and is woken by an icon click. No console errors were observed.
+
+To validate (not explicitly verified in Chrome):
+
+- Ten rapid icon clicks producing exactly one tab (covered by automated tests with a simulated Chrome API only).
+- Focusing a dashboard in another window, including a minimized one.
+- Behavior after session restore on a Chrome restart, `Ctrl+Shift+T`, extension reload, and a forced service-worker stop.
+- A service-worker restart in the middle of a click burst, and a dashboard tab discarded by Memory Saver; either may produce an extra, inert tab.
 
 ---
 
@@ -461,7 +473,7 @@ Constraints:
 - Request the minimum set. The expected manifest permission is `storage`. `unlimitedStorage` is added only if the §4 evaluation justifies it and the developer approves.
 - No new permission is ever added without explaining why and obtaining approval.
 - No host permissions, content scripts, or access to unrelated tabs.
-- Do not request `tabs` unless the extension-shell milestone proves it is required.
+- Do not request `tabs`. The extension-shell milestone confirmed that opening, finding, and focusing the dashboard work without it (§2).
 - No `web_accessible_resources` unless a validated need exists.
 
 ### Distribution
@@ -532,7 +544,7 @@ Browser and platform:
 
 16. Folder-permission persistence for extension pages across reloads, restarts, and extension updates (§3).
 17. Recursive scan performance on large or deeply nested folders, and symbolic-link handling (§3).
-18. A tab-detection and duplicate-handling approach that needs no broad permissions (§2).
+18. Resolved in Phase 1: tab detection and duplicate handling need no permissions (§2). The remaining unverified browser scenarios are listed there.
 19. Chrome Web Store policy, privacy-disclosure requirements, and the minimum supported Chrome version (§11).
 
 ### Highest risk

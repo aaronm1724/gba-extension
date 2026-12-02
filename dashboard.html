@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GBA Extension Station</title>
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="stylesheet" href="dashboard/dashboard.css">
+  <script type="module" src="dashboard/main.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="shell-header">
+      <h1>GBA Extension Station</h1>
+    </header>
+
+    <section id="active-view" class="panel" aria-labelledby="active-heading" hidden>
+      <h2 id="active-heading">Dashboard ready</h2>
+      <p>This is the active dashboard. Your game library will appear here in a later update.</p>
+    </section>
+
+    <section id="duplicate-notice" class="panel" role="status" aria-labelledby="duplicate-heading" hidden>
+      <h2 id="duplicate-heading">Another dashboard is already active</h2>
+      <p>Only one dashboard can be active at a time, so this tab is inactive. It takes over automatically if the active dashboard closes.</p>
+      <button id="switch-to-active" type="button">Switch to the active dashboard</button>
+      <p id="switch-status" class="switch-status" aria-live="polite"></p>
+    </section>
+  </main>
+</body>
+</html>

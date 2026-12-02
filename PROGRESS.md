@@ -95,7 +95,7 @@ Not a roadmap phase. It satisfies the Phase 1 prerequisite in `ROADMAP.md`; Phas
 
 - **Date:** 2026-12-01
 - **Status:** Verified with open issues
-- **Commit:** pending; recorded in the follow-up documentation commit
+- **Commit:** `342367116ccb5b35199512e83a95d00d0d75fa6a` — feat: implement MV3 extension shell and single-dashboard lifecycle (the hash and CI result were added in the follow-up commit "docs: record Phase 1 verification and CI results")
 - **Chrome version / OS:** Chrome 158.0.8127.88 (read from the Windows registry by Cursor; the developer did not report `chrome://version`) / Windows 10.0.26200; Node.js 24.12.0
 
 ### Verified behavior
@@ -131,7 +131,7 @@ Results as reported by the developer in Chrome on Windows. Individual sub-scenar
   - `active-dashboard.test.js`: lock-based role, locate responses, duplicate inertness, promotion, and the switch action.
 - **Deliberate violations in real files:** adding a `tabs` permission to `manifest.json` and an `innerHTML` assignment to `dashboard/main.js` failed the suite (exit code 1, both violations named). Both files were restored and confirmed identical by hash.
 - **Race guard:** with the load wait disabled, ten simulated rapid clicks created two tabs, so the rapid-click test does exercise the race.
-- **CI run:** recorded in the follow-up documentation commit.
+- **CI run:** [GitHub Actions run 46832411599](https://github.com/aaronm1724/gba-extension/actions/runs/46832411599) on push of `3423671`: success. Job `test` on `ubuntu-latest`: checkout, setup-node (Node 24.12.0), and `npm test` all succeeded. Per-test counts appear only in the run log, which was not read through the unauthenticated API.
 
 ### Decisions and deviations
 - Approved in the plan:

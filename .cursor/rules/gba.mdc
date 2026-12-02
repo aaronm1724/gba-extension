@@ -1,0 +1,79 @@
+---
+description: Development workflow and engineering guardrails for GBA Extension Station, a local-first Manifest V3 Game Boy Advance emulator extension.
+alwaysApply: true
+---
+
+# GBA Extension Station — Project Rules
+
+GBA Extension Station is a Manifest V3 Chrome extension that runs a full-tab Game Boy Advance dashboard on an existing mGBA WebAssembly build. It runs entirely locally.
+
+## Sources of truth
+
+- `ARCHITECTURE.md` is the authoritative technical design. Its "Decided" items are binding; its "To validate" items are unproven and must not be treated as guaranteed capabilities.
+- `PROJECT.md` defines the product vision, MVP scope, stretch features, non-goals, and engineering-quality principles.
+- `ROADMAP.md` defines the phase sequence, dependencies, gates, and acceptance criteria. Use it to identify the next phase.
+- `PROGRESS.md` records what has actually been verified. Documentation never substitutes for inspecting the current code, tests, and Git history.
+- If a task conflicts with `ARCHITECTURE.md` or `PROJECT.md`, stop and explain the conflict before proceeding. Update the documents only with approval.
+
+## Development workflow
+
+1. Plan exactly one `ROADMAP.md` phase before implementing it, after reviewing the relevant existing files.
+2. Explain the architectural decisions and meaningful tradeoffs in the plan, and state which files will change and why.
+3. Identify the phase's relevant automated tests and failure scenarios, plus performance measurements where the phase has meaningful performance characteristics. Record measured results with their environment.
+4. Obtain the developer's explicit approval of the phase plan before writing application code.
+5. Make small, modular, understandable changes limited to the approved plan.
+6. Do not introduce libraries, frameworks, build tools, or abstractions that the phase does not require. Propose any build or packaging step before adding it.
+7. Respect the security and storage boundaries in `ARCHITECTURE.md`.
+8. Provide an explicit manual test procedure for the unpacked extension, and automated tests where practical. Automated tests use Node's built-in `node:test` and `node:assert`; a dev-only test dependency is added only through the exception process in `ARCHITECTURE.md` §14. Once CI exists, it must pass before a phase closes.
+9. Do not claim a phase is complete without evidence that it was verified.
+10. Record verified phase progress, test evidence, commit references, unresolved issues, and the next phase's handoff in `PROGRESS.md`, using its template.
+11. Never silently advance to the next phase; wait for explicit approval.
+
+## Stack
+
+- Vanilla JavaScript (ES6+ modules), semantic HTML5, and CSS3.
+- No React, Vue, or other UI frameworks; no UI or CSS libraries.
+- Third-party artifacts, including the emulator build, are vendored locally, version-pinned, and license-reviewed.
+
+## Security
+
+- All executable code ships inside the extension package. Never load remote scripts, assets, or code at runtime.
+- The only CSP exception is `'wasm-unsafe-eval'` for WebAssembly. Never use `eval`, `new Function`, string-based timers, or inline scripts, and never add broader CSP exceptions.
+- Request the minimum permissions. No host permissions, content scripts, or access to unrelated tabs.
+- Treat filenames, ROM header bytes, imported files, and all data from the emulator as untrusted. Render text with `textContent`; never use `innerHTML`, `insertAdjacentHTML`, or `document.write` with such data. Validate binary data before storing it.
+
+## Runtime and storage boundaries
+
+- The background service worker is event-driven and stateless; it only opens or focuses the dashboard. Never depend on its memory surviving between events.
+- The dashboard owns the UI, emulation, input, and persistence. Only one dashboard and one emulator instance may be active in a normal browser profile.
+- Directory handles, library metadata, and battery-save (and any future save-state) binaries go in IndexedDB. `chrome.storage.local` holds only small preferences and key mappings.
+- Never use `unload` listeners. Never rely on `beforeunload` or `pagehide` to complete asynchronous writes.
+- Authentic in-game battery saves are the only MVP gameplay-save mechanism. The extension persists what the game writes; it never saves on the game's behalf.
+- A battery save is durable only once its IndexedDB transaction commits. Never claim unsaved or uncommitted progress survives termination.
+- Never silently overwrite or discard an existing battery save. Writes and recovery-copy updates are atomic and never destroy the recovery copy, which is never advanced after a session with cheats enabled. Checksums prove byte integrity only; never reject a save because it looks blank or unusual.
+- Cheat definitions and preferences never share storage or code paths with battery-save binaries.
+- Request no new permission (including `unlimitedStorage`) without explaining it and obtaining approval.
+- Quick Resume and emulator save states are out of MVP scope. Do not build scaffolding for them until that phase is approved.
+
+## Emulator boundary and performance
+
+- All emulator access goes through the emulator adapter. Presentation code never touches WebAssembly memory, pointers, or wrapper internals.
+- Never assume a WebAssembly wrapper exposes a capability (speed control, cheats, save-write notifications, teardown) because desktop mGBA has it. Rely only on behavior verified and recorded in `ARCHITECTURE.md` §6.
+- Run one emulator instance at a time; flush its battery save and release it before loading another game.
+- Fast Forward is mandatory MVP functionality. It must accelerate the whole emulated system (`ARCHITECTURE.md` §8), never only visuals. It stays bounded, keeps the dashboard responsive, and always resets to 1× on pause, hide, blur, or quit.
+- Cheats are feasibility-gated. Use only the wrapper's own cheat support; never build a cheat engine or patch emulator memory directly. If support is missing or invasive, stop and report rather than working around it.
+- As a practical safeguard, keep keyboard handlers simple: update one reused input state, and avoid per-event logging, async work, and needless allocation. Optimize further only in response to measured problems.
+- Drive frames with the core's own loop or `requestAnimationFrame`, never `setInterval` or `setTimeout`.
+
+## Visual standards
+
+- Render the 240×160 display with `image-rendering: pixelated` and whole-number scaling where possible.
+- Dark, console-style interface with horizontal library decks; layouts must not jump or clip when switching states.
+
+## Code comments
+
+- Prefer expressive naming over narrative comments.
+- Never comment what the next line does.
+- Comment only to explain non-obvious behavior or a tradeoff, a hardware limitation, an emulator integration constraint, or a browser or extension lifecycle constraint.
+- No tutorial-style or boilerplate comments. Architectural rationale belongs in `ARCHITECTURE.md`, not narrated through the code.
+- If a comment can be removed without losing architectural understanding, remove it.

@@ -1,0 +1,48 @@
+# ROMs and ROM archives (never committed; keep test ROMs outside the repository)
+*.gba
+*.agb
+*.gb
+*.gbc
+*.mb
+*.zip
+*.7z
+*.rar
+
+# BIOS dumps
+*bios*.bin
+*BIOS*.bin
+
+# Battery saves, save states, and exported saves
+*.sav
+*.srm
+*.ss[0-9]
+
+# Local-only working area (test ROMs, scratch data)
+local/
+
+# Extension packaging outputs and private keys
+*.pem
+*.crx
+*.key
+dist/
+
+# Credentials and environment files
+.env
+.env.*
+
+# Generated and dependency artifacts
+node_modules/
+coverage/
+*.log
+*.tmp
+
+# Operating system and editor artifacts
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Cursor: keep shared project rules, ignore local state
+.cursor/*
+!.cursor/rules/
